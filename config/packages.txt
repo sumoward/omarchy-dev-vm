@@ -1,0 +1,29 @@
+# Declarative pacman packages installed inside Omarchy by provision/modules/
+
+# --- VirtualBox Guest Integration ---
+# (installed by 01-virtualbox-display.sh when VirtualBox is detected)
+# virtualbox-guest-utils
+
+# --- Terminal & Editors ---
+# (installed by 02-terminal-and-editors.sh)
+# ghostty
+# pycharm-community-edition
+# zed
+# omazed
+# vulkan-swrast
+
+# --- Core Dev & AI Agent Tooling (installed by 03-dev-tooling.sh) ---
+github-cli
+npm
+bun
+ruff
+python-pytest
+ipython
+pre-commit
+git-delta
+lazydocker
+just
+direnv
+xh
+graft
+clang

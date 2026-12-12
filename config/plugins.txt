@@ -1,0 +1,12 @@
+# Declarative Omarchy shell plugins installed by provision/modules/06-plugins.sh
+# Format: <git-url>
+# If a repo contains an executable install.sh, the provisioner clones it into
+# ~/projects/<repo-name> and runs ./install.sh (preserving CLI & Hyprland bindings).
+# Otherwise it installs directly via `omarchy plugin add <git-url> --enable --yes`.
+
+https://github.com/sumoward/omarchy-pomodoro.git
+
+# Upcoming sumoward Omarchy Quattro plugins (uncomment once implemented):
+# https://github.com/sumoward/omarchy-meeting-hud.git
+# https://github.com/sumoward/omarchy-kids-routine-board.git
+# https://github.com/sumoward/omarchy-kids-spelling-bee.git

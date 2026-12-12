@@ -1,0 +1,20 @@
+# Run a single prompt against the local LLM
+ask prompt:
+    uv run llm-poc ask "{{prompt}}"
+
+# Start an interactive multi-turn streaming chat session
+chat:
+    uv run llm-poc chat
+
+# Ask a RAG question grounded in ./docs
+rag question:
+    uv run llm-poc rag "{{question}}"
+
+# Run unit tests
+test:
+    uv run pytest -v
+
+# Lint and format check with ruff
+lint:
+    uv run ruff check .
+    uv run ruff format --check .

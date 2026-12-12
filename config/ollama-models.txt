@@ -1,0 +1,5 @@
+# Ollama models pulled into the VM and standalone Docker Compose stack
+# Sized comfortably for 8 GB CPU-only VMs
+qwen2.5-coder:3b
+all-minilm
+nomic-embed-text

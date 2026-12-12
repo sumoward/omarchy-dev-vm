@@ -1,0 +1,102 @@
+services:
+  # ---------------------------------------------------------------------------
+  # 1. Standalone Docker Compose Stack (no VM required)
+  #    Usage: docker compose up -d ollama ollama-init
+  #           docker compose run --rm dev
+  # ---------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: omarchy-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_MAX_TRANSFER_STREAMS=1
+    volumes:
+      - ollama_data:/root/.ollama
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - MODELS_FILE=/config/ollama-models.txt
+    volumes:
+      - ./config/ollama-models.txt:/config/ollama-models.txt:ro
+      - ./container/ollama-init.sh:/usr/local/bin/ollama-init.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/ollama-init.sh"]
+    restart: "no"
+
+  dev:
+    build:
+      context: .
+      dockerfile: container/Dockerfile
+    image: omarchy-dev-cli:latest
+    depends_on:
+      - ollama
+    stdin_open: true
+    tty: true
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434/v1}
+      - OLLAMA_API_KEY=${OLLAMA_API_KEY:-ollama}
+      - CHAT_MODEL=${CHAT_MODEL:-qwen2.5-coder:3b}
+      - EMBED_MODEL=${EMBED_MODEL:-all-minilm}
+    volumes:
+      - ./projects:/workspace/projects
+      - ./config:/workspace/config:ro
+    working_dir: /workspace/projects/local-llm-poc
+
+  # ---------------------------------------------------------------------------
+  # 2. Dockerized Provisioner for a Full Omarchy Desktop VM (VirtualBox / KVM)
+  #    Usage: docker compose --profile provision run --rm provision
+  # ---------------------------------------------------------------------------
+  provision:
+    profiles: ["provision"]
+    build:
+      context: .
+      dockerfile: provision/Dockerfile
+    image: omarchy-vm-provisioner:latest
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - VM_SSH_HOST=${VM_SSH_HOST:-host.docker.internal}
+      - VM_SSH_PORT=${VM_SSH_PORT:-2222}
+      - VM_SSH_USER=${VM_SSH_USER:-sumow}
+      - VM_SUDO_PASSWORD=${VM_SUDO_PASSWORD:-}
+      - ONLY_MODULES=${ONLY_MODULES:-}
+    volumes:
+      - ${VM_SSH_KEY_PATH:-~/.ssh/omarchy_ed25519}:/run/secrets/ssh_key:ro
+
+  # ---------------------------------------------------------------------------
+  # 3. Optional Dockerized QEMU/KVM Runner (Linux hosts with /dev/kvm)
+  #    Boots the Omarchy ISO in a full VM with browser VNC on http://localhost:8006
+  #    Usage: OMARCHY_ISO_URL=https://iso.omarchy.org/omarchy-4.6.0-x86.iso \
+  #           docker compose --profile qemu up -d omarchy-qemu
+  # ---------------------------------------------------------------------------
+  omarchy-qemu:
+    profiles: ["qemu"]
+    image: qemux/qemu:latest
+    container_name: omarchy-qemu
+    environment:
+      BOOT: ${OMARCHY_ISO_URL:-https://iso.omarchy.org/omarchy-4.6.0-x86.iso}
+      BOOT_MODE: "uefi"
+      RAM_SIZE: "8G"
+      CPU_CORES: "4"
+      DISK_SIZE: "50G"
+      TPM: "Y"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "8006:8006"
+      - "2222:22"
+    volumes:
+      - qemu_storage:/storage
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  qemu_storage:
