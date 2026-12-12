@@ -57,6 +57,42 @@ hl.env("GDK_SCALE", "${SCALE}")
 EOF
 fi
 
+# 5. Force software cursor rendering in Hyprland so desktop mouse stays visible on VMSVGA
+INPUT_LUA="$HOME/.config/hypr/input.lua"
+if [[ -f "$INPUT_LUA" ]] && ! grep -q 'no_hardware_cursors' "$INPUT_LUA"; then
+  cat >> "$INPUT_LUA" <<'EOF'
+
+-- VirtualBox mouse & cursor fix: software cursor avoids invisible/offset pointer on VMSVGA
+hl.config({
+  cursor = {
+    no_hardware_cursors = 1,
+  },
+  input = {
+    follow_mouse = 1,
+    accel_profile = "flat",
+    sensitivity = 0,
+  },
+})
+EOF
+fi
+
+# 6. Prevent Intel HDA power-save pops/dropouts and set clean output volume
+run_sudo bash -c '
+  cat <<EOF > /etc/modprobe.d/snd-hda-intel.conf
+options snd-hda-intel power_save=0 power_save_controller=N
+EOF
+  if [[ -w /sys/module/snd_hda_intel/parameters/power_save ]]; then
+    echo 0 > /sys/module/snd_hda_intel/parameters/power_save
+  fi
+'
+amixer -c 0 sset 'Auto-Mute Mode' Disabled >/dev/null 2>&1 || true
+if command -v wpctl >/dev/null 2>&1; then
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+  wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 >/dev/null 2>&1 || true
+  wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.70 >/dev/null 2>&1 || true
+fi
+
 if [[ -n "${XDG_RUNTIME_DIR:-}" || -d "/run/user/$(id -u)/hypr" ]]; then
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   export HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-$(ls "$XDG_RUNTIME_DIR/hypr" 2>/dev/null | head -n 1 || true)}"
