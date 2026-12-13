@@ -16,7 +16,9 @@ jobs:
       - name: Validate before release
         run: |
           docker compose --profile provision --profile qemu config --quiet
-          bash -n vm/unix/create-vm.sh provision/entrypoint.sh provision/provision.sh provision/modules/*.sh container/ollama-init.sh
+          for f in vm/unix/create-vm.sh provision/entrypoint.sh provision/provision.sh provision/modules/*.sh container/ollama-init.sh; do
+            bash -n "$f"
+          done
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
