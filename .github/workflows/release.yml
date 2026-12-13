@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate before release
+        run: |
+          docker compose --profile provision --profile qemu config --quiet
+          for f in vm/unix/create-vm.sh provision/entrypoint.sh provision/provision.sh provision/modules/*.sh container/ollama-init.sh; do
+            bash -n "$f"
+          done
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "${RELEASE_TAG}" \
+            --title "omarchy-dev-vm ${RELEASE_TAG}" \
+            --generate-notes

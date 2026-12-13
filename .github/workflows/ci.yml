@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose config
+        run: docker compose --profile provision --profile qemu config --quiet
+      - name: Check shell script syntax
+        run: |
+          for f in vm/unix/create-vm.sh provision/entrypoint.sh provision/provision.sh provision/modules/*.sh container/ollama-init.sh; do
+            bash -n "$f"
+          done
+
+  local-llm-poc:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/local-llm-poc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --all-groups
+      - run: uv run ruff check .
+      - run: uv run pytest -v
