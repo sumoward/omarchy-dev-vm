@@ -1,10 +1,40 @@
 # omarchy-dev-vm
 
-A reproducible, code-defined setup for a full **Omarchy 4.6 (Quattro)** developer VM **plus** a standalone Docker Compose CLI/Ollama dev stack.
+[![CI](https://github.com/sumoward/omarchy-dev-vm/actions/workflows/ci.yml/badge.svg)](https://github.com/sumoward/omarchy-dev-vm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-1f7a4c.svg)](LICENSE)
+[![Omarchy](https://img.shields.io/badge/Omarchy-4.6%20Quattro-2b6777.svg)](https://omarchy.org)
+[![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ed.svg)](docker-compose.yml)
+
+A reproducible, code-defined setup for a full **Omarchy 4.6 (Quattro)** developer VM **plus** a standalone Docker Compose CLI/Ollama dev stack. Fixes all the usual VirtualBox + Hyprland paper cuts (VMSVGA black screens, invisible hardware cursor, DPMS blanking, scaling, Intel HDA audio pops) automatically and idempotently.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Host[Host Machine<br/>Windows / macOS / Linux]
+
+    Host -->|Path 1: create-vm.ps1 / .sh| VBox[VirtualBox VM<br/>Omarchy 4.6 Quattro<br/>UEFI · TPM 2.0 · VMSVGA]
+    Host -->|docker compose --profile provision| Prov[Dockerized SSH Provisioner<br/>01..07 idempotent modules]
+    Prov -->|SSH 127.0.0.1:2222| VBox
+
+    Host -->|Path 2: docker compose up| Dev[Arch Linux Dev Container<br/>Python · Node · Go · uv · ruff]
+    Dev <--> Ollama[Ollama Sidecar<br/>qwen2.5-coder:3b · embeddings]
+
+    Host -->|Path 3: --profile qemu| QEMU[Dockerized QEMU/KVM<br/>Browser VNC :8006 · SSH :2222]
+    Prov -.->|SSH :2222| QEMU
+```
+
+## Which Path Should I Pick?
+
+| Path | Best for | Host OS | Needs VM? |
+| --- | --- | --- | --- |
+| **Path 1 — VirtualBox Desktop VM** | Full Omarchy 4.6 Hyprland desktop + Ghostty/Zed/PyCharm + local Ollama + plugins | Windows, macOS, Linux | Yes (VirtualBox) |
+| **Path 2 — Standalone Docker Stack** | Fast Arch CLI + Ollama + Python RAG starter without booting a desktop VM | Windows, macOS, Linux | No (Docker only) |
+| **Path 3 — Dockerized QEMU/KVM** | Booting the official Omarchy ISO in a container with browser VNC (`:8006`) | Linux with `/dev/kvm` | In Docker |
 
 Everything configured in this environment is declarative, idempotent, and version-controlled:
 
-- **Full Omarchy Desktop VM (`vm/` + `provision/`):** VirtualBox VM creation (UEFI, TPM 2.0, VMSVGA, NAT SSH forwarding `127.0.0.1:2222 -> 22`) + a **Dockerized SSH provisioner** (`provision/Dockerfile`) that configures a fresh Omarchy install end-to-end—including all VirtualBox display fixes, editors, runtimes, AI coding agents, Ollama local models, custom Omarchy shell plugins, and the starter Python PoC.
+- **Full Omarchy Desktop VM (`vm/` + `provision/`):** VirtualBox VM creation (UEFI, TPM 2.0, VMSVGA, NAT SSH forwarding `127.0.0.1:2222 -> 22`) + a **Dockerized SSH provisioner** (`provision/Dockerfile`) that configures a fresh Omarchy install end-to-end—including all VirtualBox display/cursor/audio fixes, editors, runtimes, AI coding agents, Ollama local models, custom Omarchy shell plugins, and the starter Python PoC.
 - **Standalone Docker Compose Dev Stack (`container/` + `docker-compose.yml`):** An Arch Linux dev container + Ollama sidecar container so you can spin up the same Python/Node/Go/AI/Ollama workflow purely in Docker without booting a VM.
 - **Optional Linux/KVM QEMU Profile (`--profile qemu`):** Boots the official Omarchy ISO inside a Dockerized QEMU/KVM container with browser VNC (`http://localhost:8006`).
 
@@ -14,7 +44,7 @@ Everything configured in this environment is declarative, idempotent, and versio
 
 | Layer | Included Tools & Settings |
 | --- | --- |
-| **VirtualBox & Display** | `LIBGL_ALWAYS_SOFTWARE=1` fix for VMSVGA (`greetd`, `uwsm`, `/etc/environment`), `virtualbox-guest-utils`, `omarchy.idle` disabled (prevents DPMS blank screens), `Virtual-1` set to `1x` scale in `~/.config/hypr/monitors.lua` |
+| **VirtualBox & Display** | `LIBGL_ALWAYS_SOFTWARE=1` fix for VMSVGA (`greetd`, `uwsm`, `/etc/environment`), Hyprland software cursor (`no_hardware_cursors = 1`), Intel HDA `power_save=0` audio fix, `virtualbox-guest-utils`, `omarchy.idle` disabled (prevents DPMS blank screens), `Virtual-1` set to `1x` scale in `~/.config/hypr/monitors.lua` |
 | **Terminal & Editors** | **Ghostty** (default `Super + Return`, Foot fallback), **PyCharm Community**, **Zed** + **`omazed`** (live Omarchy theme sync) + **`vulkan-swrast`** (CPU Vulkan inside VMs) |
 | **Runtimes & Python** | `mise` (**Python**, **Node.js**, **Go**), **Rust** (`rustup` + `clang`), **`uv`**, `npm`/`bun`, `ruff`, `pytest`, `ipython`, `pre-commit` |
 | **CLI & Git Utilities** | `gh` (GitHub CLI), `git-delta` (side-by-side diffs), `lazydocker`, `just`, `direnv`, `xh`, `graft` *(alongside Omarchy built-ins: `lazygit`, `docker`, `nvim`, `tmux`, `rg`, `fd`, `fzf`, `bat`, `eza`, `zoxide`)* |
@@ -117,3 +147,23 @@ Then provision it using the same `docker compose --profile provision run --rm pr
 - **Change default agent/terminal/scale:** Edit [`config/omarchy.env`](config/omarchy.env)
 
 Re-run the provisioner anytime—every module is designed to be idempotent.
+
+---
+
+## VirtualBox + Hyprland Fixes Included Automatically
+
+<details>
+<summary>See the VirtualBox paper cuts solved by <code>01-virtualbox-display.sh</code> and <code>05-ollama.sh</code></summary>
+
+- **Black screen on boot (VMSVGA + greetd/Hyprland):** Sets `LIBGL_ALWAYS_SOFTWARE=1` in `/etc/environment`, `greetd.service.d`, and `~/.config/uwsm/env`.
+- **Invisible or offset mouse pointer:** Forces software cursor rendering (`no_hardware_cursors = 1`) with flat acceleration in `~/.config/hypr/input.lua`.
+- **Top bar / widget overlap:** Pins `Virtual-1` to `1x` scale in `~/.config/hypr/monitors.lua` (`VM_DISPLAY_SCALE`).
+- **Random VM screen blanking:** Disables `omarchy.idle` DPMS blanking inside VirtualBox guests.
+- **Audio pops / muted sink:** Disables `snd-hda-intel` power-save (`power_save=0`) and unmutes PipeWire default sink.
+- **Ollama pulls stalling over VirtualBox NAT:** Configures `OLLAMA_MAX_TRANSFER_STREAMS=1` on `ollama.service`.
+
+</details>
+
+## License
+
+MIT — see [LICENSE](LICENSE).
