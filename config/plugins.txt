@@ -4,9 +4,16 @@
 # ~/projects/<repo-name> and runs ./install.sh (preserving CLI & Hyprland bindings).
 # Otherwise it installs directly via `omarchy plugin add <git-url> --enable --yes`.
 
+https://github.com/sumoward/omarchy-auto-update.git
+https://github.com/sumoward/omarchy-clipboard-guard.git
+https://github.com/sumoward/omarchy-devin-hud.git
+https://github.com/sumoward/omarchy-display-modes.git
+https://github.com/sumoward/omarchy-idle-timeouts.git
+https://github.com/sumoward/omarchy-kids-routine-board.git
+https://github.com/sumoward/omarchy-kids-spelling-bee.git
+https://github.com/sumoward/omarchy-meeting-hud.git
 https://github.com/sumoward/omarchy-pomodoro.git
-
-# Upcoming sumoward Omarchy Quattro plugins (uncomment once implemented):
-# https://github.com/sumoward/omarchy-meeting-hud.git
-# https://github.com/sumoward/omarchy-kids-routine-board.git
-# https://github.com/sumoward/omarchy-kids-spelling-bee.git
+https://github.com/sumoward/omarchy-primary-mirror.git
+https://github.com/sumoward/omarchy-profile-lock-guard.git
+https://github.com/sumoward/omarchy-release-notes.git
+https://github.com/sumoward/omarchy-wifi-passwords.git
