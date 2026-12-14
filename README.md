@@ -164,6 +164,13 @@ Re-run the provisioner anytime—every module is designed to be idempotent.
 
 </details>
 
+## Documentation
+
+- [Project wiki](https://github.com/sumoward/omarchy-dev-vm/wiki)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
